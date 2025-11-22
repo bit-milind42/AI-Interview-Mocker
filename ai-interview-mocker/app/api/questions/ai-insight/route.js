@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+import { chatSession } from '@/utils/OpenRouterAI';
 
 export async function POST(req) {
     try {
@@ -13,8 +11,6 @@ export async function POST(req) {
                 { status: 400 }
             );
         }
-
-        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
 
         const prompt = `
         As an experienced technical interviewer and career coach, analyze this interview question and provide detailed insights:
@@ -31,9 +27,8 @@ export async function POST(req) {
         Format your response as a structured analysis that will help the candidate prepare effectively.
         `;
 
-        const result = await model.generateContent(prompt);
-        const response = await result.response;
-        const analysis = response.text();
+        const result = await chatSession.sendMessage(prompt);
+        const analysis = await result.response.text();
 
         return NextResponse.json({
             analysis,

@@ -1,7 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@clerk/nextjs";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Mic, StopCircle, User } from "lucide-react";
 import Image from "next/image";
 import React, { useEffect } from "react";
@@ -11,6 +10,7 @@ import { toast } from "sonner";
 import { db } from "@/utils/db";
 import { UserAnswer } from "@/utils/schema";
 import moment from "moment";
+import { chatSession } from "@/utils/OpenRouterAI";
 
 
 function RecordAnswerSection({ mockInterviewQuestions, activeQuestionIndex, interviewData }) {
@@ -63,14 +63,20 @@ function RecordAnswerSection({ mockInterviewQuestions, activeQuestionIndex, inte
           "please give us rating for answer on a scale of 1 to 5 (where 1 is poor and 5 is excellent), and feedback as area of improvement if any" + 
           "in just 3 to 5 lines to improve it in JSON format with rating field (number from 1-5) and feedback field" ;
 
-        // Initialize Google Generative AI
-        const genAI = new GoogleGenerativeAI(process.env.NEXT_PUBLIC_GEMINI_API_KEY);
-        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
-        const result = await model.generateContent(feedbackPrompt);
-        const response = await result.response;
-        const text = response.text();
-        const mockJsonResp = text.replace('```json', '').replace('```', '');
+        // Use OpenRouter AI
+        const result = await chatSession.sendMessage(feedbackPrompt);
+        const text = await result.response.text();
+        
+        // Clean and extract JSON
+        let mockJsonResp = text.trim();
+        mockJsonResp = mockJsonResp.replace(/```json\s*/g, '').replace(/```\s*/g, '');
+        
+        // Find JSON object in the response
+        const jsonMatch = mockJsonResp.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+            mockJsonResp = jsonMatch[0];
+        }
+        
         console.log(mockJsonResp);
 
         const JsonFeedbackResp = JSON.parse(mockJsonResp)

@@ -1,7 +1,7 @@
 import { db } from "@/utils/db";
 import { MockInterview, QuestionBank } from "@/utils/schema";
 import { NextResponse } from "next/server";
-import { chatSession } from "@/utils/GeminiAIModel";
+import { chatSession } from "@/utils/OpenRouterAI";
 import { v4 as uuidv4 } from 'uuid';
 import { eq, and, desc } from "drizzle-orm";
 
@@ -224,7 +224,14 @@ async function generateRealisticQuestions(category, difficulty, jobRole, company
         const responseText = await result.response.text();
         
         // Clean the response to get valid JSON
-        const cleanedResponse = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+        let cleanedResponse = responseText.trim();
+        cleanedResponse = cleanedResponse.replace(/```json\s*/g, '').replace(/```\s*/g, '');
+        
+        // Find JSON array in the response
+        const jsonMatch = cleanedResponse.match(/\[[\s\S]*\]/);
+        if (jsonMatch) {
+            cleanedResponse = jsonMatch[0];
+        }
         
         let aiQuestionsArray;
         try {

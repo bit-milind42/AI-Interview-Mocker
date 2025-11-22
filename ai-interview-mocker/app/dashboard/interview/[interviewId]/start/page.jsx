@@ -20,13 +20,58 @@ function StartInterview({params}) {
     }, []);
 
     const GetInterviewDetails=async()=>{
-        const result = await db.select().from(MockInterview).where(eq(MockInterview.mockId, unwrappedParams.interviewId));
-        console.log(result)
-        const jsonMockResp=JSON.parse(result[0].jsonMockResp)
-        console.log(jsonMockResp);
-        setMockInterviewQuestion(jsonMockResp);
-        setInterviewData(result[0]);
-        
+        try {
+            const result = await db.select().from(MockInterview).where(eq(MockInterview.mockId, unwrappedParams.interviewId));
+            console.log('Interview result:', result);
+            
+            if (!result || result.length === 0) {
+                console.error('No interview found');
+                setMockInterviewQuestion([]);
+                return;
+            }
+            
+            let jsonMockResp = result[0].jsonMockResp;
+            console.log('Raw jsonMockResp type:', typeof jsonMockResp);
+            console.log('Raw jsonMockResp value:', jsonMockResp);
+            
+            // Handle if it's a string that needs parsing
+            if (typeof jsonMockResp === 'string') {
+                try {
+                    jsonMockResp = JSON.parse(jsonMockResp);
+                    console.log('After first parse:', typeof jsonMockResp, jsonMockResp);
+                } catch (e) {
+                    console.error('First parse failed:', e);
+                }
+            }
+            
+            // If it's still a string (double-stringified), parse again
+            if (typeof jsonMockResp === 'string') {
+                try {
+                    jsonMockResp = JSON.parse(jsonMockResp);
+                    console.log('After second parse:', typeof jsonMockResp, jsonMockResp);
+                } catch (e) {
+                    console.error('Second parse failed:', e);
+                }
+            }
+            
+            console.log('Final parsed questions:', jsonMockResp);
+            console.log('Is array?', Array.isArray(jsonMockResp));
+            
+            // Ensure it's an array
+            if (Array.isArray(jsonMockResp)) {
+                setMockInterviewQuestion(jsonMockResp);
+            } else {
+                console.error('Questions data is not an array:', jsonMockResp);
+                console.error('Type:', typeof jsonMockResp);
+                console.error('Keys:', Object.keys(jsonMockResp || {}));
+                setMockInterviewQuestion([]);
+            }
+            
+            setInterviewData(result[0]);
+        } catch (error) {
+            console.error('Error getting interview details:', error);
+            setMockInterviewQuestion([]);
+        }
     }
 
     return(

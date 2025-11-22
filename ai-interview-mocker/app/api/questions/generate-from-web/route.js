@@ -1,7 +1,7 @@
 import { db } from "@/utils/db";
 import { QuestionBank } from "@/utils/schema";
 import { NextResponse } from "next/server";
-import { chatSession } from "@/utils/GeminiAIModel";
+import { chatSession } from "@/utils/OpenRouterAI";
 
 export async function POST(request) {
     try {

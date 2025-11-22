@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY);
+import { chatSession } from '@/utils/OpenRouterAI';
 
 // Known valid companies to bypass AI validation for common ones
 const KNOWN_VALID_COMPANIES = {
@@ -71,8 +69,6 @@ export async function POST(req) {
 
         // Use AI validation for unknown companies
         try {
-            const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-            
             const prompt = `
             Validate if "${companyName.trim()}" is a legitimate, real company that exists and conducts interviews.
             
@@ -99,9 +95,8 @@ export async function POST(req) {
             - "Local Restaurant Group" -> {"isValid": true, "companyName": "Local Restaurant Group", "industry": "Food Service", "reason": "Could be a legitimate restaurant business"}
             `;
             
-            const result = await model.generateContent(prompt);
-            const response = await result.response;
-            const text = response.text();
+            const result = await chatSession.sendMessage(prompt);
+            const text = await result.response.text();
             
             // Clean and parse the JSON response
             let cleanedResponse = text.replace(/```json\n?|\n?```/g, '').trim();

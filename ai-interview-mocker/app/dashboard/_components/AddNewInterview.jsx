@@ -16,7 +16,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { useUser } from '@clerk/nextjs';
 import { MockInterview } from '@/utils/schema';
 import { db } from '@/utils/db';
-import { chatSession } from '@/utils/GeminiAIModel';
+import { chatSession } from '@/utils/OpenRouterAI';
 import { useRouter } from 'next/navigation';
 
 function AddNewInterview() {
@@ -40,11 +40,37 @@ function AddNewInterview() {
     try {
       const result = await chatSession.sendMessage(InputPrompt);
       const responseText = await result.response.text();
-      const MockJsonResp = responseText.replace('```json', '').replace('```', '');
-      console.log(JSON.parse(MockJsonResp));
+      
+      // Extract JSON from response - handle markdown code blocks and extra text
+      let cleanedResponse = responseText.trim();
+      cleanedResponse = cleanedResponse.replace(/```json\s*/g, '').replace(/```\s*/g, '');
+      
+      // Find JSON array in the response
+      const jsonMatch = cleanedResponse.match(/\[[\s\S]*\]/);
+      if (jsonMatch) {
+        cleanedResponse = jsonMatch[0];
+      }
+      
+      // Validate it's actually an array
+      let parsedQuestions;
+      try {
+        parsedQuestions = JSON.parse(cleanedResponse);
+        if (!Array.isArray(parsedQuestions)) {
+          throw new Error('Response is not an array');
+        }
+      } catch (parseError) {
+        console.error('Failed to parse questions:', parseError);
+        console.error('Response was:', cleanedResponse);
+        alert('Failed to generate valid questions. Please try again.');
+        setLoading(false);
+        return;
+      }
+      
+      const MockJsonResp = cleanedResponse;
+      console.log('Parsed JSON:', parsedQuestions);
       setJsonResponse(MockJsonResp);
 
-      if (MockJsonResp) {
+      if (MockJsonResp && Array.isArray(parsedQuestions)) {
         const resp = await db.insert(MockInterview)
           .values({
             mockId: uuidv4(),
