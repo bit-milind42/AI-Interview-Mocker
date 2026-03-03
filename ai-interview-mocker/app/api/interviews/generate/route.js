@@ -2,6 +2,7 @@ import { db } from "@/utils/db";
 import { MockInterview, QuestionBank } from "@/utils/schema";
 import { NextResponse } from "next/server";
 import { chatSession } from "@/utils/OpenRouterAI";
+import { getRealisticQuestionsPrompt } from "@/utils/prompts";
 import { v4 as uuidv4 } from 'uuid';
 import { eq, and, desc } from "drizzle-orm";
 
@@ -134,88 +135,7 @@ async function fetchRealQuestions(category, difficulty, jobRole, company, techno
 
 // Helper function to generate realistic AI questions
 async function generateRealisticQuestions(category, difficulty, jobRole, company, technology, count) {
-    let prompt = "";
-    
-    if (category === 'hr') {
-        prompt = `Generate ${count} realistic HR/Behavioral interview questions that are commonly asked at ${company || 'top tech companies'} for ${jobRole || 'software developer'} positions.
-        
-        Base these questions on ACTUAL interview patterns and questions that companies like ${company || 'Google, Microsoft, Amazon, Meta'} typically ask.
-        Difficulty level: ${difficulty}
-        
-        Focus on:
-        - Real behavioral scenarios commonly encountered in interviews
-        - Questions that assess cultural fit for ${company || 'tech companies'}
-        - Leadership and teamwork situations
-        - Problem-solving and conflict resolution
-        - Career motivation and growth mindset
-        
-        Make these questions realistic and specific, not generic. Include questions that would realistically be asked in ${difficulty} difficulty interviews.`;
-        
-    } else if (category === 'technical') {
-        prompt = `Generate ${count} realistic technical interview questions commonly asked at ${company || 'top tech companies'} for ${jobRole || 'software developer'} positions.
-        
-        Base these on ACTUAL technical interview patterns from companies like ${company || 'Google, Microsoft, Amazon, Meta, Apple'}.
-        Technology focus: ${technology || 'general software development'}
-        Difficulty level: ${difficulty}
-        
-        Include:
-        - Coding problems that are actually asked in interviews
-        - System design questions appropriate for the role level
-        - Technology-specific questions for ${technology || 'common technologies'}
-        - Algorithm and data structure problems
-        - Real scenarios and constraints that interviewers use
-        
-        Make these questions challenging and realistic, matching the ${difficulty} difficulty level of actual company interviews.`;
-        
-    } else if (category === 'company-specific') {
-        prompt = `Generate ${count} company-specific interview questions that ${company || 'top tech companies'} actually ask candidates for ${jobRole || 'software developer'} positions.
-        
-        Base these on REAL questions that ${company || 'major companies'} are known to ask in interviews.
-        Difficulty level: ${difficulty}
-        
-        Include:
-        - Questions about ${company || 'the company'}'s products, services, and mission
-        - Cultural fit questions specific to ${company || 'the company'}'s values
-        - Role-specific challenges and scenarios
-        - Questions about why candidates want to work at ${company || 'the company'}
-        - Industry-specific knowledge relevant to ${company || 'the company'}'s domain
-        
-        Research and base these on documented interview experiences and actual questions reported by candidates.`;
-        
-    } else {
-        prompt = `Generate ${count} mixed interview questions (combination of behavioral, technical, and company-specific) that are commonly asked at ${company || 'top tech companies'} for ${jobRole || 'software developer'} positions.
-        
-        Base these on ACTUAL interview patterns and real questions from companies like ${company || 'Google, Microsoft, Amazon, Meta'}.
-        Technology focus: ${technology || 'general software development'}
-        Difficulty level: ${difficulty}
-        
-        Include a balanced mix of:
-        - Real behavioral questions (40%)
-        - Technical questions (40%) 
-        - Company/role-specific questions (20%)
-        
-        Make these realistic and based on documented interview experiences.`;
-    }
-
-    prompt += `
-    
-    IMPORTANT: Base these questions on REAL interview experiences, not generic templates.
-    
-    Return ONLY a valid JSON array with objects containing:
-    - question: the realistic interview question (string)
-    - answer: a detailed answer guide with specific examples and strategies (string)
-    - isRealQuestion: false (since these are AI-generated based on real patterns)
-    - questionSource: "AI-Generated (Based on Real Patterns)"
-    
-    Example format:
-    [
-        {
-            "question": "Tell me about a time when you had to deal with a difficult team member and how you handled it.",
-            "answer": "Use the STAR method. Look for specific examples showing conflict resolution, empathy, and professional communication. Good answers demonstrate the ability to find common ground, escalate appropriately when needed, and maintain team productivity. Example: 'In my previous role, I had a team member who consistently missed deadlines...'",
-            "isRealQuestion": false,
-            "questionSource": "AI-Generated (Based on Real Patterns)"
-        }
-    ]`;
+    const prompt = getRealisticQuestionsPrompt(category, difficulty, jobRole, company, technology, count);
 
     try {
         console.log("Generating realistic questions with prompt:", prompt);

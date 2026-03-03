@@ -11,6 +11,7 @@ import { db } from "@/utils/db";
 import { UserAnswer } from "@/utils/schema";
 import moment from "moment";
 import { chatSession } from "@/utils/OpenRouterAI";
+import { getAnswerFeedbackPrompt } from "@/utils/prompts";
 
 
 function RecordAnswerSection({ mockInterviewQuestions, activeQuestionIndex, interviewData }) {
@@ -58,10 +59,10 @@ function RecordAnswerSection({ mockInterviewQuestions, activeQuestionIndex, inte
     try {
         console.log(userAnswer)
         setLoading(true);
-        const feedbackPrompt = "Question:" + mockInterviewQuestions[activeQuestionIndex]?.question + "\n" +
-          ", User Answer:" + userAnswer +', Depends on question and user answer for give interview question '+ "\n" +
-          "please give us rating for answer on a scale of 1 to 5 (where 1 is poor and 5 is excellent), and feedback as area of improvement if any" + 
-          "in just 3 to 5 lines to improve it in JSON format with rating field (number from 1-5) and feedback field" ;
+        const feedbackPrompt = getAnswerFeedbackPrompt(
+            mockInterviewQuestions[activeQuestionIndex]?.question,
+            userAnswer
+        );
 
         // Use OpenRouter AI
         const result = await chatSession.sendMessage(feedbackPrompt);

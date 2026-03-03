@@ -17,6 +17,7 @@ import { useUser } from '@clerk/nextjs';
 import { MockInterview } from '@/utils/schema';
 import { db } from '@/utils/db';
 import { chatSession } from '@/utils/OpenRouterAI';
+import { getInterviewQuestionsPrompt } from '@/utils/prompts';
 import { useRouter } from 'next/navigation';
 
 function AddNewInterview() {
@@ -35,7 +36,7 @@ function AddNewInterview() {
     console.log(jobPosition, jobDesc, jobExperience);
 // guardril
 // purpose
-    const InputPrompt = `Job position: ${jobPosition}, Job Description: ${jobDesc}, Years of Experience: ${jobExperience}, Depends on Job Position, Job Description & Years of Experience give us ${process.env.NEXT_PUBLIC_INTERVIEW_QUESTION_COUNT} Interview question along with Answer in JSON format, Give us question and answer field on JSON`;
+    const InputPrompt = getInterviewQuestionsPrompt(jobPosition, jobDesc, jobExperience, process.env.NEXT_PUBLIC_INTERVIEW_QUESTION_COUNT);
 
     try {
       const result = await chatSession.sendMessage(InputPrompt);

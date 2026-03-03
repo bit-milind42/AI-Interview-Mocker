@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { chatSession } from '@/utils/OpenRouterAI';
+import { chatSession } from "@/utils/OpenRouterAI";
+import { getAiInsightPrompt } from "@/utils/prompts";
 
 export async function POST(req) {
     try {
@@ -12,20 +13,7 @@ export async function POST(req) {
             );
         }
 
-        const prompt = `
-        As an experienced technical interviewer and career coach, analyze this interview question and provide detailed insights:
-
-        Question: "${question}"
-
-        Please provide:
-        1. Key points the candidate should cover
-        2. Common mistakes to avoid
-        3. Follow-up questions the interviewer might ask
-        4. Similar companies that ask this type of question
-        5. Difficulty assessment and tips
-
-        Format your response as a structured analysis that will help the candidate prepare effectively.
-        `;
+        const prompt = getAiInsightPrompt(question);
 
         const result = await chatSession.sendMessage(prompt);
         const analysis = await result.response.text();

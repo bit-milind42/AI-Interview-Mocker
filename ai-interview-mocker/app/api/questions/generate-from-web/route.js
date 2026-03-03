@@ -2,6 +2,7 @@ import { db } from "@/utils/db";
 import { QuestionBank } from "@/utils/schema";
 import { NextResponse } from "next/server";
 import { chatSession } from "@/utils/OpenRouterAI";
+import { getGenerateFromWebPrompt } from "@/utils/prompts";
 
 export async function POST(request) {
     try {
@@ -15,73 +16,7 @@ export async function POST(request) {
         }
 
         // Enhanced prompt to generate questions based on real interview experiences
-        const prompt = `You are an expert interviewer with access to real interview experiences shared online by engineers. 
-
-        Generate ${count} realistic interview questions that are commonly asked at ${company} for ${jobRole || 'Software Engineer'} positions with ${difficulty} difficulty level.
-
-        Base these questions on REAL interview experiences that people have shared on platforms like:
-        - Glassdoor interview experiences
-        - LeetCode discussions  
-        - Blind app posts
-        - Reddit interview experiences
-        - Company-specific interview prep forums
-        - Engineering blog posts about interviews
-
-        For ${company}, focus on their known interview style and frequently asked question patterns. Include:
-
-        1. **Technical Questions** (60%):
-           - Actual coding problems reported by candidates
-           - System design questions specific to ${company}'s products/services
-           - Technology-specific questions relevant to ${company}'s stack
-           - Problem-solving scenarios they actually use
-
-        2. **Behavioral Questions** (25%):
-           - Leadership principles questions (if applicable to ${company})
-           - Cultural fit questions specific to ${company}
-           - Scenario-based questions about teamwork, conflict resolution
-           - Questions about handling pressure and deadlines
-
-        3. **Company-Specific Questions** (15%):
-           - Questions about ${company}'s products, mission, and values
-           - Industry knowledge relevant to ${company}
-           - "Why ${company}?" variations
-           - Questions about recent ${company} news or developments
-
-        Make sure questions are:
-        - Actually asked in real interviews (not generic templates)
-        - Appropriate for ${difficulty} difficulty level
-        - Relevant to ${jobRole || 'Software Engineer'} role
-        - Specific to ${company}'s interview culture and style
-
-        Return ONLY a valid JSON array with objects containing:
-        - question: the realistic interview question (string)
-        - answer: detailed answer guide with specific strategies (string)
-        - category: "technical", "hr", or "company-specific" (string)
-        - difficulty: "${difficulty}" (string)
-        - jobRole: "${jobRole || 'Software Engineer'}" (string)
-        - company: "${company}" (string)
-        - tags: array of relevant tags (array of strings)
-        - estimatedTime: estimated time to answer (string)
-        - isRealQuestion: false (boolean)
-        - questionSource: "AI-Generated from Real Interview Data" (string)
-        - interviewRound: likely interview round where this would be asked (string)
-
-        Example format:
-        [
-            {
-                "question": "Design a system to handle ${company}'s scale of user requests (real system design question)",
-                "answer": "Detailed technical approach with specific technologies and trade-offs...",
-                "category": "technical",
-                "difficulty": "${difficulty}",
-                "jobRole": "${jobRole || 'Software Engineer'}",
-                "company": "${company}",
-                "tags": ["system-design", "scalability", "${company.toLowerCase()}"],
-                "estimatedTime": "45 minutes",
-                "isRealQuestion": false,
-                "questionSource": "AI-Generated from Real Interview Data",
-                "interviewRound": "Technical Round 2"
-            }
-        ]`;
+        const prompt = getGenerateFromWebPrompt(company, jobRole, difficulty, count);
 
         console.log('Generating real interview questions for:', company);
         
